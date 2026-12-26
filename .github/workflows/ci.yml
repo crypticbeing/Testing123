@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "5.9"
+
+      - name: Build
+        run: swift build
+
+      - name: Run tests
+        run: swift test
+
+      - name: Archive macOS app
+        run: |
+          swift build -c release
+          mkdir -p build
+          cp -r .build/release/MyMacApp build/MyMacApp.app/Contents/MacOS/MyMacApp 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyMacApp
+          path: build/
+
+  notify:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Notify status
+        run: echo "CI status: ${{ needs.build-and-test.result }}"
