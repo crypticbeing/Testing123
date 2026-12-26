@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 5.9
 import PackageDescription
 
 let package = Package(
@@ -7,21 +7,21 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .executable(
-            name: "MyMacApp",
-            targets: ["MyMacApp"]
+            name: "Cutoff",
+            targets: ["Cutoff"]
         )
     ],
     dependencies: [],
     targets: [
         .executableTarget(
-            name: "MyMacApp",
+            name: "Cutoff",
             dependencies: [],
-            path: "Sources/MyMacApp"
+            path: "Sources/Cutoff"
         ),
         .testTarget(
-            name: "MyMacAppTests",
-            dependencies: ["MyMacApp"],
-            path: "Tests/MyMacAppTests"
+            name: "CutoffTests",
+            dependencies: ["Cutoff"],
+            path: "Tests/CutoffTests"
         )
     ]
 )

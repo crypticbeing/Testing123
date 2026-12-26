@@ -4,6 +4,7 @@ on:
   push:
     branches: [ main, develop ]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   build-and-test:
@@ -14,7 +15,7 @@ jobs:
       - name: Set up Swift
         uses: swift-actions/setup-swift@v2
         with:
-          swift-version: "5.9"
+          swift-version: "5.10"
 
       - name: Build
         run: swift build
@@ -22,16 +23,38 @@ jobs:
       - name: Run tests
         run: swift test
 
-      - name: Archive macOS app
+      - name: Build release
+        run: swift build -c release
+
+      - name: Create .app bundle
         run: |
-          swift build -c release
-          mkdir -p build
-          cp -r .build/release/MyMacApp build/MyMacApp.app/Contents/MacOS/MyMacApp 2>/dev/null || true
+          APP_NAME="Cutoff"
+          APP_DIR="build/${APP_NAME}.app"
+          mkdir -p "${APP_DIR}/Contents/MacOS"
+          mkdir -p "${APP_DIR}/Contents/Resources"
+          cp .build/release/${APP_NAME} "${APP_DIR}/Contents/MacOS/${APP_NAME}"
+          cp Resources/Info.plist "${APP_DIR}/Contents/Info.plist"
+          chmod +x "${APP_DIR}/Contents/MacOS/${APP_NAME}"
+
+      - name: Create DMG
+        run: |
+          APP_NAME="Cutoff"
+          DMG_NAME="${APP_NAME}.dmg"
+          hdiutil create -volname "${APP_NAME}" \
+            -srcfolder "build/${APP_NAME}.app" \
+            -ov -format UDZO \
+            "${DMG_NAME}"
+          echo "DMG created: ${DMG_NAME}"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MyMacApp
-          path: build/
+          name: Cutoff-DMG
+          path: Cutoff.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cutoff-App
+          path: build/Cutoff.app/
 
   notify:
     needs: build-and-test

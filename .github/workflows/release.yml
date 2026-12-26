@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "5.10"
+
+      - name: Build release
+        run: swift build -c release
+
+      - name: Run tests
+        run: swift test
+
+      - name: Create .app bundle
+        run: |
+          APP_NAME="Cutoff"
+          APP_DIR="build/${APP_NAME}.app"
+          mkdir -p "${APP_DIR}/Contents/MacOS"
+          mkdir -p "${APP_DIR}/Contents/Resources"
+          cp .build/release/${APP_NAME} "${APP_DIR}/Contents/MacOS/${APP_NAME}"
+          cp Resources/Info.plist "${APP_DIR}/Contents/Info.plist"
+          chmod +x "${APP_DIR}/Contents/MacOS/${APP_NAME}"
+
+      - name: Create DMG
+        run: |
+          APP_NAME="Cutoff"
+          DMG_NAME="${APP_NAME}.dmg"
+          hdiutil create -volname "${APP_NAME}" \
+            -srcfolder "build/${APP_NAME}.app" \
+            -ov -format UDZO \
+            "${DMG_NAME}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Cutoff ${{ github.ref_name }}"
+          body: |
+            ## Cutoff ${{ github.ref_name }}
+
+            Download **Cutoff.dmg** below, mount it, and drag **Cutoff.app** into your Applications folder.
+
+            ### Install
+            1. Download `Cutoff.dmg`
+            2. Double-click to mount
+            3. Drag `Cutoff.app` to Applications
+            4. Right-click → Open (first launch, since it's unsigned)
+          files: Cutoff.dmg
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
